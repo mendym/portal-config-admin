@@ -1,0 +1,29 @@
+@page
+@model PortalConfigAdmin.Pages.Brands.IndexModel
+@{
+    ViewData["Title"] = "Brands";
+}
+
+<h1>Brands</h1>
+<p class="subtle">Brand-level configuration — name, hostname, logo, colors, login copy.</p>
+
+@if (!Model.Brands.Any())
+{
+    <p>No brands yet.</p>
+}
+else
+{
+    <ul class="brand-list">
+        @foreach (var b in Model.Brands)
+        {
+            <li class="item">
+                <span class="swatch" style="background: @(b.PrimaryColor ?? "#e5e5e5")"></span>
+                <div class="meta">
+                    <div class="name">@b.Name</div>
+                    <div class="sub">/@b.Slug · @b.PrimaryHostname</div>
+                </div>
+                <a class="btn" asp-page="Edit" asp-route-id="@b.Id">Edit</a>
+            </li>
+        }
+    </ul>
+}

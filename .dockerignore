@@ -1,0 +1,12 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo
+.git/
+.gitignore
+*.log
+node_modules/
+README.md
+db/

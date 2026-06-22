@@ -1,0 +1,181 @@
+@page "{id:guid}"
+@model PortalConfigAdmin.Pages.Brands.EditModel
+@{
+    ViewData["Title"] = Model.Form.Name;
+    var t = Model.Theme;
+}
+
+<a class="back-link" asp-page="Index">← Back to brands</a>
+
+<div class="editor-head">
+    <span class="swatch" style="background: @(Model.PrimaryColor ?? "#e5e5e5")"></span>
+    <div class="info">
+        <h1>@Model.Form.Name</h1>
+        <div class="sub">/@Model.Slug · @Model.Form.PrimaryHostname</div>
+    </div>
+</div>
+
+@if (Model.JustSaved)
+{
+    <div class="banner-saved">Saved.</div>
+}
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="banner-error">@Model.ErrorMessage</div>
+}
+
+<form method="post">
+    <input type="hidden" asp-for="Form.Id" />
+
+    <div class="grid">
+        <section class="card">
+            <h2>Identity</h2>
+            <label class="field">
+                <span class="label">Display name</span>
+                <input asp-for="Form.Name" />
+            </label>
+            <label class="field">
+                <span class="label">Slug (read-only)</span>
+                <input type="text" value="@Model.Slug" disabled />
+            </label>
+            <label class="field">
+                <span class="label">Primary hostname</span>
+                <input asp-for="Form.PrimaryHostname" />
+            </label>
+            <label class="field">
+                <span class="label">Alt hostnames (comma-separated)</span>
+                <input asp-for="Form.AltHostnamesText" />
+            </label>
+        </section>
+
+        <section class="card">
+            <h2>Logo</h2>
+            <label class="field">
+                <span class="label">Primary logo URL (used on light backgrounds)</span>
+                <input asp-for="Form.LogoUrl" placeholder="/brand/fox-logo.svg or https://…" />
+            </label>
+            <label class="field">
+                <span class="label">Dark-background variant URL (optional)</span>
+                <input asp-for="Form.LogoUrlOnDark" placeholder="/brand/fox-logo-on-dark.svg" />
+            </label>
+            <label class="field">
+                <span class="label">Favicon URL (browser tab icon)</span>
+                <input asp-for="Form.FaviconUrl" placeholder="/brand/favicon-fox.svg" />
+                @if (!string.IsNullOrEmpty(Model.Form.FaviconUrl))
+                {
+                    <span class="favicon-inline-preview">
+                        <img src="@Model.ResolveAssetUrl(Model.Form.FaviconUrl)" alt="favicon preview" />
+                    </span>
+                }
+            </label>
+            <label class="field">
+                <span class="label">Render on dark backgrounds?</span>
+                <input type="checkbox" asp-for="Form.LogoOnDark" />
+                <span class="hint">
+                    When on, the login dark panel uses the dark-variant URL above.
+                    If no dark variant is provided, the primary logo is CSS-inverted
+                    (brightness-0 invert) — works only for simple monochrome wordmarks.
+                </span>
+            </label>
+
+            @{
+                var primaryNavy = ((System.Text.Json.JsonElement)Model.Theme).TryGetProperty("navy", out var nv) && nv.ValueKind == System.Text.Json.JsonValueKind.String
+                    ? nv.GetString() : "#0b1f3d";
+            }
+            <div class="logo-preview-pair">
+                <div class="logo-preview" data-bg="light">
+                    <span class="logo-preview-caption">on light</span>
+                    @if (!string.IsNullOrEmpty(Model.Form.LogoUrl))
+                    {
+                        <img src="@Model.ResolveAssetUrl(Model.Form.LogoUrl)" alt="primary logo preview" />
+                    }
+                </div>
+                <div class="logo-preview" data-bg="dark" style="background: @primaryNavy">
+                    <span class="logo-preview-caption" style="color: rgba(255,255,255,0.7)">on dark</span>
+                    @if (!string.IsNullOrEmpty(Model.Form.LogoUrlOnDark))
+                    {
+                        <img src="@Model.ResolveAssetUrl(Model.Form.LogoUrlOnDark)" alt="dark-variant logo preview" />
+                    }
+                    else if (Model.Form.LogoOnDark && !string.IsNullOrEmpty(Model.Form.LogoUrl))
+                    {
+                        <img src="@Model.ResolveAssetUrl(Model.Form.LogoUrl)" alt="inverted logo preview" style="filter: brightness(0) invert(1)" />
+                    }
+                    else if (!string.IsNullOrEmpty(Model.Form.LogoUrl))
+                    {
+                        <img src="@Model.ResolveAssetUrl(Model.Form.LogoUrl)" alt="primary logo (would render unchanged on dark)" />
+                    }
+                </div>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>Brand colors</h2>
+            @foreach (var c in Model.ColorFields)
+            {
+                <label class="field">
+                    <span class="label">@c.Label</span>
+                    <div class="color-row">
+                        <input type="color" name="@($"Form.Colors[{c.Key}]")"
+                               value="@(LooksLikeHex(c.CurrentValue) ? c.CurrentValue : "#000000")" />
+                        <input type="text" name="@($"Form.Colors[{c.Key}]")" value="@c.CurrentValue" />
+                    </div>
+                </label>
+            }
+        </section>
+
+        <section class="card">
+            <h2>Login page copy</h2>
+            <label class="field">
+                <span class="label">Eyebrow (small label)</span>
+                <input asp-for="Form.LoginEyebrow" />
+            </label>
+            <label class="field">
+                <span class="label">Headline (use _underscores_ to accent words)</span>
+                <input asp-for="Form.LoginHeadline" />
+            </label>
+            <label class="field">
+                <span class="label">Tagline</span>
+                <textarea asp-for="Form.LoginTagline"></textarea>
+            </label>
+        </section>
+
+        <section class="card">
+            <h2>Login stats (3 max)</h2>
+            @for (int i = 0; i < 3; i++)
+            {
+                <div class="grid">
+                    <label class="field">
+                        <span class="label">#@(i + 1) label</span>
+                        <input type="text" name="@($"Form.StatLabels[{i}]")" value="@Model.Form.StatLabels.ElementAtOrDefault(i)" />
+                    </label>
+                    <label class="field">
+                        <span class="label">value</span>
+                        <input type="text" name="@($"Form.StatValues[{i}]")" value="@Model.Form.StatValues.ElementAtOrDefault(i)" />
+                    </label>
+                </div>
+            }
+        </section>
+
+        <section class="card">
+            <h2>Support contact</h2>
+            <label class="field">
+                <span class="label">Support email</span>
+                <input type="email" asp-for="Form.SupportEmail" />
+            </label>
+            <label class="field">
+                <span class="label">Support phone</span>
+                <input type="tel" asp-for="Form.SupportPhone" />
+            </label>
+        </section>
+    </div>
+
+    <div style="margin-top: 24px; display: flex; gap: 12px;">
+        <button type="submit" class="btn">Save changes</button>
+        <a class="btn btn-secondary" asp-page="Index">Cancel</a>
+    </div>
+</form>
+
+@functions {
+    private static bool LooksLikeHex(string? s) =>
+        !string.IsNullOrEmpty(s) && System.Text.RegularExpressions.Regex.IsMatch(s, "^#[0-9a-fA-F]{6}$");
+}
